@@ -34,7 +34,7 @@ def health_check(db: Session = Depends(get_db)):
     try:
         db.execute(text("SELECT 1"))
         logger.info("Проверка состояния системы прошла успешно")
-        return {"status": "ok", "database": "connected"}
+        return {"status": "ok"}
     except Exception:
         logger.exception("Ошибка проверки соединения с базой данных")
         raise HTTPException(

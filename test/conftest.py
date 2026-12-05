@@ -14,7 +14,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 # Берём настройки подключения, но меняем название базы.
 env = dotenv_values(ROOT / ".env")
-database_url = make_url(env["DATABASE_URL"])
+raw_url = os.environ.get("DATABASE_URL") or env["DATABASE_URL"]
+database_url = make_url(raw_url)
 test_url = database_url.set(database="taskflow_test")
 
 os.environ["DATABASE_URL"] = test_url.render_as_string(

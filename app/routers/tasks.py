@@ -5,6 +5,8 @@ from sqlalchemy.exc import IntegrityError
 from app.database import get_db
 from app import models, schemas
 from app.logger import logger
+from datetime import datetime, timezone
+
 
 
 router = APIRouter(prefix="/v1/tasks", tags=["Tasks"])
@@ -13,9 +15,10 @@ router = APIRouter(prefix="/v1/tasks", tags=["Tasks"])
 @router.get("", response_model=List[schemas.TaskResponse])
 def get_tasks(
     project_id: Optional[int] = Query(None),
-    status_filter: Optional[str] = Query(None, alias="status"),
+    status_filter: Optional[schemas.TaskStatus] = Query(None, alias="status"),
     db: Session = Depends(get_db)
 ):
+
     query = db.query(models.Task)
     if project_id is not None:
         query = query.filter(models.Task.project_id == project_id)
@@ -62,6 +65,7 @@ def update_task(task_id: int, task_in: schemas.TaskUpdate, db: Session = Depends
     update_data = task_in.model_dump(exclude_unset=True)
     for key, value in update_data.items():
         setattr(task, key, value)
+    task.updated_at = datetime.now(timezone.utc)
 
     try:
         db.commit()
@@ -76,6 +80,7 @@ def update_task(task_id: int, task_in: schemas.TaskUpdate, db: Session = Depends
         raise
     logger.info("Task updated successfully: id=%s", task.id)
     return task
+
 
 
 @router.delete("/{task_id}", status_code=status.HTTP_204_NO_CONTENT)
