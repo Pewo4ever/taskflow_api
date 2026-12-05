@@ -9,3 +9,4 @@ pydantic-settings
 psycopg[binary]
 pytest
 httpx
+python-dotenv
