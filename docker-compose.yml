@@ -24,7 +24,8 @@ services:
     ports:
       - "8000:8000"
     environment:
-      - DATABASE_URL=postgresql://postgres:postgres@db:5432/taskflow_db
+        - DATABASE_URL=postgresql+psycopg2://postgres:postgres@db:5432/taskflow_db
+        - LOG_LEVEL=DEBUG
     depends_on:
       - db
     restart: always

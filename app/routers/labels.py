@@ -4,6 +4,8 @@ from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 from app.database import get_db
 from app import models, schemas
+from app.logger import logger
+
 
 router = APIRouter(prefix="/v1/labels", tags=["Labels"])
 
@@ -17,6 +19,7 @@ def get_labels(db: Session = Depends(get_db)):
 def get_label(label_id: int, db: Session = Depends(get_db)):
     label = db.query(models.Label).filter(models.Label.id == label_id).first()
     if not label:
+        logger.warning("Label not found: id=%s", label_id)
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Label not found")
     return label
 
@@ -30,7 +33,13 @@ def create_label(label_in: schemas.LabelCreate, db: Session = Depends(get_db)):
         db.refresh(label)
     except IntegrityError:
         db.rollback()
+        logger.warning("Failed to create label: name=%s already exists", label_in.name)
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Label with this name already exists")
+    except Exception:
+        db.rollback()
+        logger.exception("Error while creating label")
+        raise
+    logger.info("Label created successfully: id=%s", label.id)
     return label
 
 
@@ -38,6 +47,7 @@ def create_label(label_in: schemas.LabelCreate, db: Session = Depends(get_db)):
 def update_label(label_id: int, label_in: schemas.LabelUpdate, db: Session = Depends(get_db)):
     label = db.query(models.Label).filter(models.Label.id == label_id).first()
     if not label:
+        logger.warning("Label not found: id=%s", label_id)
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Label not found")
 
     update_data = label_in.model_dump(exclude_unset=True)
@@ -49,7 +59,13 @@ def update_label(label_id: int, label_in: schemas.LabelUpdate, db: Session = Dep
         db.refresh(label)
     except IntegrityError:
         db.rollback()
+        logger.warning("Failed to update label id=%s: name conflict", label_id)
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Label name conflict")
+    except Exception:
+        db.rollback()
+        logger.exception("Error while updating label: id=%s", label_id)
+        raise
+    logger.info("Label updated successfully: id=%s", label.id)
     return label
 
 
@@ -57,6 +73,13 @@ def update_label(label_id: int, label_in: schemas.LabelUpdate, db: Session = Dep
 def delete_label(label_id: int, db: Session = Depends(get_db)):
     label = db.query(models.Label).filter(models.Label.id == label_id).first()
     if not label:
+        logger.warning("Label not found: id=%s", label_id)
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Label not found")
-    db.delete(label)
-    db.commit()
+    try:
+        db.delete(label)
+        db.commit()
+    except Exception:
+        db.rollback()
+        logger.exception("Error while deleting label: id=%s", label_id)
+        raise
+    logger.info("Label deleted successfully: id=%s", label_id)

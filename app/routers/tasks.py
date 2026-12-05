@@ -4,6 +4,8 @@ from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 from app.database import get_db
 from app import models, schemas
+from app.logger import logger
+
 
 router = APIRouter(prefix="/v1/tasks", tags=["Tasks"])
 
@@ -26,6 +28,7 @@ def get_tasks(
 def get_task(task_id: int, db: Session = Depends(get_db)):
     task = db.query(models.Task).filter(models.Task.id == task_id).first()
     if not task:
+        logger.warning("Task not found: id=%s", task_id)
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Task not found")
     return task
 
@@ -39,7 +42,13 @@ def create_task(task_in: schemas.TaskCreate, db: Session = Depends(get_db)):
         db.refresh(task)
     except IntegrityError:
         db.rollback()
+        logger.warning("Failed to create task: invalid foreign key (project, assignee, or label)")
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Invalid foreign key (project, assignee, or label)")
+    except Exception:
+        db.rollback()
+        logger.exception("Error while creating task")
+        raise
+    logger.info("Task created successfully: id=%s", task.id)
     return task
 
 
@@ -47,6 +56,7 @@ def create_task(task_in: schemas.TaskCreate, db: Session = Depends(get_db)):
 def update_task(task_id: int, task_in: schemas.TaskUpdate, db: Session = Depends(get_db)):
     task = db.query(models.Task).filter(models.Task.id == task_id).first()
     if not task:
+        logger.warning("Task not found: id=%s", task_id)
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Task not found")
 
     update_data = task_in.model_dump(exclude_unset=True)
@@ -58,7 +68,13 @@ def update_task(task_id: int, task_in: schemas.TaskUpdate, db: Session = Depends
         db.refresh(task)
     except IntegrityError:
         db.rollback()
+        logger.warning("Failed to update task id=%s: invalid foreign key reference", task_id)
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Invalid foreign key reference")
+    except Exception:
+        db.rollback()
+        logger.exception("Error while updating task: id=%s", task_id)
+        raise
+    logger.info("Task updated successfully: id=%s", task.id)
     return task
 
 
@@ -66,6 +82,13 @@ def update_task(task_id: int, task_in: schemas.TaskUpdate, db: Session = Depends
 def delete_task(task_id: int, db: Session = Depends(get_db)):
     task = db.query(models.Task).filter(models.Task.id == task_id).first()
     if not task:
+        logger.warning("Task not found: id=%s", task_id)
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Task not found")
-    db.delete(task)
-    db.commit()
+    try:
+        db.delete(task)
+        db.commit()
+    except Exception:
+        db.rollback()
+        logger.exception("Error while deleting task: id=%s", task_id)
+        raise
+    logger.info("Task deleted successfully: id=%s", task_id)
