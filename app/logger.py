@@ -3,7 +3,6 @@ import logging
 
 from app.config import settings
 
-
 logging.basicConfig(
     level=getattr(
         logging,

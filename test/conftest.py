@@ -1,17 +1,19 @@
 import os
+import sys
 from pathlib import Path
 
 import pytest
-from alembic import command
 from alembic.config import Config
 from dotenv import dotenv_values
 from fastapi.testclient import TestClient
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
+from alembic import command
 
 ROOT = Path(__file__).resolve().parents[1]
-
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 # Берём настройки подключения, но меняем название базы.
 env = dotenv_values(ROOT / ".env")
 raw_url = os.environ.get("DATABASE_URL") or env["DATABASE_URL"]

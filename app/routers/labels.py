@@ -1,22 +1,23 @@
-from typing import List
-from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy.orm import Session
-from sqlalchemy.exc import IntegrityError
-from app.database import get_db
-from app import models, schemas
-from app.logger import logger
+from typing import Annotated
 
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app import models, schemas
+from app.database import get_db
+from app.logger import logger
 
 router = APIRouter(prefix="/v1/labels", tags=["Labels"])
 
 
-@router.get("", response_model=List[schemas.LabelResponse])
-def get_labels(db: Session = Depends(get_db)):
+@router.get("", response_model=list[schemas.LabelResponse])
+def get_labels(db: Annotated[Session, Depends(get_db)]):
     return db.query(models.Label).all()
 
 
 @router.get("/{label_id}", response_model=schemas.LabelResponse)
-def get_label(label_id: int, db: Session = Depends(get_db)):
+def get_label(label_id: int, db: Annotated[Session, Depends(get_db)]):
     label = db.query(models.Label).filter(models.Label.id == label_id).first()
     if not label:
         logger.warning("Label not found: id=%s", label_id)
@@ -25,7 +26,7 @@ def get_label(label_id: int, db: Session = Depends(get_db)):
 
 
 @router.post("", response_model=schemas.LabelResponse, status_code=status.HTTP_201_CREATED)
-def create_label(label_in: schemas.LabelCreate, db: Session = Depends(get_db)):
+def create_label(label_in: schemas.LabelCreate, db: Annotated[Session, Depends(get_db)]):
     label = models.Label(**label_in.model_dump())
     db.add(label)
     try:
@@ -34,7 +35,10 @@ def create_label(label_in: schemas.LabelCreate, db: Session = Depends(get_db)):
     except IntegrityError:
         db.rollback()
         logger.warning("Failed to create label: name=%s already exists", label_in.name)
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Label with this name already exists")
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Label with this name already exists",
+        )
     except Exception:
         db.rollback()
         logger.exception("Error while creating label")
@@ -44,7 +48,11 @@ def create_label(label_in: schemas.LabelCreate, db: Session = Depends(get_db)):
 
 
 @router.patch("/{label_id}", response_model=schemas.LabelResponse)
-def update_label(label_id: int, label_in: schemas.LabelUpdate, db: Session = Depends(get_db)):
+def update_label(
+    label_id: int,
+    label_in: schemas.LabelUpdate,
+    db: Annotated[Session, Depends(get_db)],
+):
     label = db.query(models.Label).filter(models.Label.id == label_id).first()
     if not label:
         logger.warning("Label not found: id=%s", label_id)
@@ -70,7 +78,7 @@ def update_label(label_id: int, label_in: schemas.LabelUpdate, db: Session = Dep
 
 
 @router.delete("/{label_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_label(label_id: int, db: Session = Depends(get_db)):
+def delete_label(label_id: int, db: Annotated[Session, Depends(get_db)]):
     label = db.query(models.Label).filter(models.Label.id == label_id).first()
     if not label:
         logger.warning("Label not found: id=%s", label_id)

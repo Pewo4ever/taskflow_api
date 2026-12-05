@@ -1,6 +1,14 @@
 from datetime import datetime
-from typing import Annotated, Literal, Optional
-from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field, field_validator
+from typing import Annotated, Literal
+
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    EmailStr,
+    Field,
+    field_validator,
+)
 
 
 def strip_and_check_non_empty(value: str) -> str:
@@ -32,9 +40,9 @@ class UserCreate(UserBase):
 class UserUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    email: Optional[EmailStr] = None
-    display_name: Optional[Annotated[NonEmptyStr, Field(max_length=255)]] = None
-    role: Optional[UserRole] = None
+    email: EmailStr | None = None
+    display_name: Annotated[NonEmptyStr, Field(max_length=255)] | None = None
+    role: UserRole | None = None
 
     @field_validator("email", "display_name", "role", mode="before")
     @classmethod
@@ -54,7 +62,7 @@ class UserResponse(UserBase):
 # --- PROJECTS ---
 class ProjectBase(BaseModel):
     name: Annotated[NonEmptyStr, Field(max_length=200)]
-    description: Optional[str] = None
+    description: str | None = None
 
 
 class ProjectCreate(ProjectBase):
@@ -64,8 +72,8 @@ class ProjectCreate(ProjectBase):
 class ProjectUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    name: Optional[Annotated[NonEmptyStr, Field(max_length=200)]] = None
-    description: Optional[str] = None
+    name: Annotated[NonEmptyStr, Field(max_length=200)] | None = None
+    description: str | None = None
 
     @field_validator("name", mode="before")
     @classmethod
@@ -95,8 +103,8 @@ class LabelCreate(LabelBase):
 class LabelUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    name: Optional[Annotated[NonEmptyStr, Field(max_length=64)]] = None
-    color: Optional[HexColor] = None
+    name: Annotated[NonEmptyStr, Field(max_length=64)] | None = None
+    color: HexColor | None = None
 
     @field_validator("name", "color", mode="before")
     @classmethod
@@ -115,10 +123,10 @@ class LabelResponse(LabelBase):
 # --- TASKS ---
 class TaskBase(BaseModel):
     project_id: PositiveInt
-    assignee_id: Optional[PositiveInt] = None
-    label_id: Optional[PositiveInt] = None
+    assignee_id: PositiveInt | None = None
+    label_id: PositiveInt | None = None
     title: Annotated[NonEmptyStr, Field(max_length=200)]
-    description: Optional[str] = None
+    description: str | None = None
     status: TaskStatus = "open"
     priority: TaskPriority = "medium"
 
@@ -130,13 +138,13 @@ class TaskCreate(TaskBase):
 class TaskUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    project_id: Optional[PositiveInt] = None
-    assignee_id: Optional[PositiveInt] = None
-    label_id: Optional[PositiveInt] = None
-    title: Optional[Annotated[NonEmptyStr, Field(max_length=200)]] = None
-    description: Optional[str] = None
-    status: Optional[TaskStatus] = None
-    priority: Optional[TaskPriority] = None
+    project_id: PositiveInt | None = None
+    assignee_id: PositiveInt | None = None
+    label_id: PositiveInt | None = None
+    title: Annotated[NonEmptyStr, Field(max_length=200)] | None = None
+    description: str | None = None
+    status: TaskStatus | None = None
+    priority: TaskPriority | None = None
 
     @field_validator("project_id", "title", "status", "priority", mode="before")
     @classmethod
@@ -168,9 +176,9 @@ class CommentCreate(CommentBase):
 class CommentUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    task_id: Optional[PositiveInt] = None
-    author_id: Optional[PositiveInt] = None
-    body: Optional[NonEmptyStr] = None
+    task_id: PositiveInt | None = None
+    author_id: PositiveInt | None = None
+    body: NonEmptyStr | None = None
 
     @field_validator("task_id", "author_id", "body", mode="before")
     @classmethod

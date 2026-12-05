@@ -1,22 +1,23 @@
-from typing import List
-from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy.orm import Session
-from sqlalchemy.exc import IntegrityError
-from app.database import get_db
-from app import models, schemas
-from app.logger import logger
+from typing import Annotated
 
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app import models, schemas
+from app.database import get_db
+from app.logger import logger
 
 router = APIRouter(prefix="/v1/projects", tags=["Projects"])
 
 
-@router.get("", response_model=List[schemas.ProjectResponse])
-def get_projects(db: Session = Depends(get_db)):
+@router.get("", response_model=list[schemas.ProjectResponse])
+def get_projects(db: Annotated[Session, Depends(get_db)]):
     return db.query(models.Project).all()
 
 
 @router.get("/{project_id}", response_model=schemas.ProjectResponse)
-def get_project(project_id: int, db: Session = Depends(get_db)):
+def get_project(project_id: int, db: Annotated[Session, Depends(get_db)]):
     project = db.query(models.Project).filter(models.Project.id == project_id).first()
     if not project:
         logger.warning("Project not found: id=%s", project_id)
@@ -25,7 +26,7 @@ def get_project(project_id: int, db: Session = Depends(get_db)):
 
 
 @router.post("", response_model=schemas.ProjectResponse, status_code=status.HTTP_201_CREATED)
-def create_project(project_in: schemas.ProjectCreate, db: Session = Depends(get_db)):
+def create_project(project_in: schemas.ProjectCreate, db: Annotated[Session, Depends(get_db)]):
     project = models.Project(**project_in.model_dump())
     db.add(project)
     try:
@@ -44,7 +45,11 @@ def create_project(project_in: schemas.ProjectCreate, db: Session = Depends(get_
 
 
 @router.patch("/{project_id}", response_model=schemas.ProjectResponse)
-def update_project(project_id: int, project_in: schemas.ProjectUpdate, db: Session = Depends(get_db)):
+def update_project(
+    project_id: int,
+    project_in: schemas.ProjectUpdate,
+    db: Annotated[Session, Depends(get_db)],
+):
     project = db.query(models.Project).filter(models.Project.id == project_id).first()
     if not project:
         logger.warning("Project not found: id=%s", project_id)
@@ -66,7 +71,7 @@ def update_project(project_id: int, project_in: schemas.ProjectUpdate, db: Sessi
 
 
 @router.delete("/{project_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_project(project_id: int, db: Session = Depends(get_db)):
+def delete_project(project_id: int, db: Annotated[Session, Depends(get_db)]):
     project = db.query(models.Project).filter(models.Project.id == project_id).first()
     if not project:
         logger.warning("Project not found: id=%s", project_id)

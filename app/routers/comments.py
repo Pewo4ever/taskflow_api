@@ -1,19 +1,20 @@
-from typing import List, Optional
-from fastapi import APIRouter, Depends, HTTPException, status, Query
-from sqlalchemy.orm import Session
-from sqlalchemy.exc import IntegrityError
-from app.database import get_db
-from app import models, schemas
-from app.logger import logger
+from typing import Annotated
 
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app import models, schemas
+from app.database import get_db
+from app.logger import logger
 
 router = APIRouter(prefix="/v1/comments", tags=["Comments"])
 
 
-@router.get("", response_model=List[schemas.CommentResponse])
+@router.get("", response_model=list[schemas.CommentResponse])
 def get_comments(
-    task_id: Optional[int] = Query(None),
-    db: Session = Depends(get_db)
+    db: Annotated[Session, Depends(get_db)],
+    task_id: Annotated[int | None, Query()] = None,
 ):
     query = db.query(models.Comment)
     if task_id is not None:
@@ -22,7 +23,7 @@ def get_comments(
 
 
 @router.get("/{comment_id}", response_model=schemas.CommentResponse)
-def get_comment(comment_id: int, db: Session = Depends(get_db)):
+def get_comment(comment_id: int, db: Annotated[Session, Depends(get_db)]):
     comment = db.query(models.Comment).filter(models.Comment.id == comment_id).first()
     if not comment:
         logger.warning("Comment not found: id=%s", comment_id)
@@ -31,7 +32,7 @@ def get_comment(comment_id: int, db: Session = Depends(get_db)):
 
 
 @router.post("", response_model=schemas.CommentResponse, status_code=status.HTTP_201_CREATED)
-def create_comment(comment_in: schemas.CommentCreate, db: Session = Depends(get_db)):
+def create_comment(comment_in: schemas.CommentCreate, db: Annotated[Session, Depends(get_db)]):
     comment = models.Comment(**comment_in.model_dump())
     db.add(comment)
     try:
@@ -50,7 +51,11 @@ def create_comment(comment_in: schemas.CommentCreate, db: Session = Depends(get_
 
 
 @router.patch("/{comment_id}", response_model=schemas.CommentResponse)
-def update_comment(comment_id: int, comment_in: schemas.CommentUpdate, db: Session = Depends(get_db)):
+def update_comment(
+    comment_id: int,
+    comment_in: schemas.CommentUpdate,
+    db: Annotated[Session, Depends(get_db)],
+):
     comment = db.query(models.Comment).filter(models.Comment.id == comment_id).first()
     if not comment:
         logger.warning("Comment not found: id=%s", comment_id)
@@ -72,7 +77,7 @@ def update_comment(comment_id: int, comment_in: schemas.CommentUpdate, db: Sessi
 
 
 @router.delete("/{comment_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_comment(comment_id: int, db: Session = Depends(get_db)):
+def delete_comment(comment_id: int, db: Annotated[Session, Depends(get_db)]):
     comment = db.query(models.Comment).filter(models.Comment.id == comment_id).first()
     if not comment:
         logger.warning("Comment not found: id=%s", comment_id)

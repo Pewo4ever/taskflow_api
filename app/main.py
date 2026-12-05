@@ -1,8 +1,8 @@
-
-import logging
+from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException
 from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -29,18 +29,19 @@ app.include_router(comments.router)
 
 
 @app.get("/health", tags=["System"])
-def health_check(db: Session = Depends(get_db)):
+def health_check(db: Annotated[Session, Depends(get_db)]):
     """Проверка соединения с базой данных."""
     try:
         db.execute(text("SELECT 1"))
         logger.info("Проверка состояния системы прошла успешно")
         return {"status": "ok"}
-    except Exception:
+    except SQLAlchemyError:
         logger.exception("Ошибка проверки соединения с базой данных")
         raise HTTPException(
             status_code=500,
             detail="Database connection error",
         )
+
 
 
 @app.get("/logging-demo", tags=["System"])
